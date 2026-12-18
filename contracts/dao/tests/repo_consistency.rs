@@ -169,3 +169,32 @@ fn deployments_states_no_tag_and_cross_links_changelog() {
         "CHANGELOG.md must point readers to DEPLOYMENTS.md for what is deployed"
     );
 }
+
+// ==================== #726: distinct cargo cache keys ====================
+
+/// The `key:` values of every cache step declared in a workflow file.
+fn cache_keys(workflow: &str) -> Vec<String> {
+    repo_file(&format!(".github/workflows/{workflow}"))
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("key:"))
+        .map(|value| value.trim().to_string())
+        .collect()
+}
+
+#[test]
+fn check_and_integration_test_jobs_do_not_share_a_cargo_cache_key() {
+    let ci_keys = cache_keys("ci.yml");
+    let integration_keys = cache_keys("integration.yml");
+    assert!(!ci_keys.is_empty(), "ci.yml should declare cache keys");
+    assert!(
+        !integration_keys.is_empty(),
+        "integration.yml should declare a cache key"
+    );
+
+    for key in &integration_keys {
+        assert!(
+            !ci_keys.contains(key),
+            "integration.yml reuses ci.yml's cache key {key:?}; GitHub Actions cache keys are repo-wide, so the two jobs would evict each other (#726)"
+        );
+    }
+}

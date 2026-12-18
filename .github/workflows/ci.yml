@@ -32,6 +32,9 @@ jobs:
 
       # Same cache as build-and-test, under its own key so this job's smaller
       # `target` dir never takes the slot build-and-test saves into.
+      # This key must stay distinct from integration.yml's test job
+      # (-cargo-integration-): GitHub Actions cache keys are repo-wide, so a
+      # shared key would let the heavier wasm build evict this job's cache (#726).
       - name: Cache cargo registry and build
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
